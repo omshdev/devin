@@ -3,7 +3,7 @@ import { z } from "zod";
 export const signupUser = z.object({
     name : z.string(),
     username : z.string(),
-    email : z.email.toString(),
+    email : z.email(),
     password : z.string().min(8),
 });
 

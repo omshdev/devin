@@ -1,5 +1,7 @@
 import express from "express";
 import cors from "cors"
+import userRoutes from "./routes/user";
+
 
 const app = express();
 const PORT = 3000;
@@ -7,6 +9,10 @@ const PORT = 3000;
 app.use(cors());
 app.use(express.json());
 
-
+app.use("/user",userRoutes);
+app.post("/",(req,res)=>{
+    res.status(200).json({msg : "rab"});
+    return;
+})
 
 app.listen(PORT,()=>console.log(`Server Started at ${PORT}`));
