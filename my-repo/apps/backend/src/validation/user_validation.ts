@@ -9,15 +9,16 @@ export const signupUser = z.object({
 
 export const signInUser = z.object({
     username : z.string().optional(),
-    email : z.string().optional(),
+    email : z.email(),
     password : z.string().min(8)
-}).refine((data)=>{
-    Boolean(data.username || data.email),{
-        message : "Either username or email is required",
-        path : ["username"] // Attaches the error message to the 'username' field
-    }
 })
 
+// .refine((data)=>{
+//     Boolean(data.username || data.email),{
+//         message : "Either username or email is required",
+//         path : ["username"] // Attaches the error message to the 'username' field
+//     }
+// })
 
 
 
