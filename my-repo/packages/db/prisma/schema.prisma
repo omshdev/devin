@@ -13,9 +13,38 @@ datasource db {
 }
 
 model user {
-  id Int @default(autoincrement())
+  id Int @id @default(autoincrement())
   name String
   username String @unique
   email String @unique
   password String 
+
+  installations GithubInstallation[]
+  githubStates  GithubOAuthState[]
+}
+
+model GithubInstallation {
+  id String @id @default(cuid())
+  userId Int
+  installationId BigInt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId,installationId])
+  @@index([userId])
+
+}
+
+model GithubOAuthState {
+  id String @id @default(cuid())
+  state String @unique
+  userId Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+   user user @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }
