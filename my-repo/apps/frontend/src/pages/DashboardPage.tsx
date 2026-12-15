@@ -34,8 +34,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import Brand from "../components/Brand";
 
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3000";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 type GithubRepository = {
   id: number;
@@ -110,31 +109,28 @@ export default function DashboardPage() {
   // Handle GitHub callback redirect
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const githubStatus = params.get("github");
 
-    if (params.get("github") === "connected") {
+    if (githubStatus === "connected" || githubStatus === "updated") {
       setNotice(
-        "GitHub connected successfully. You can now select repositories."
+        githubStatus === "updated"
+          ? "GitHub repository access updated!"
+          : "GitHub connected successfully!",
       );
 
-      // Remove callback query parameters without refreshing the page.
-      window.history.replaceState(
-        {},
-        document.title,
-        window.location.pathname
-      );
-    }
+      // Fetch the latest accessible repositories.
+      api
+        .get("/github/repositories")
+        .then((response) => {
+          setRepositories(response.data.repositories || []);
+        })
+        .catch((error) => {
+          console.error("Repository refresh error:", error);
+        });
 
-    if (params.get("github") === "error") {
-      setNotice("GitHub connection failed. Please try again.");
-
-      window.history.replaceState(
-        {},
-        document.title,
-        window.location.pathname
-      );
+      window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
-
   // Create local demo session
   const startSession = () => {
     setSessions((previous) => [
@@ -151,7 +147,7 @@ export default function DashboardPage() {
     setAttachedFiles([]);
 
     setNotice(
-      "New session created. Connect your agent backend to start execution."
+      "New session created. Connect your agent backend to start execution.",
     );
   };
 
@@ -164,8 +160,7 @@ export default function DashboardPage() {
 
       const response = await api.get("/github/repositories");
 
-      const repos: GithubRepository[] =
-        response.data.repositories || [];
+      const repos: GithubRepository[] = response.data.repositories || [];
 
       setRepositories(repos);
       setRepoSearch("");
@@ -173,14 +168,11 @@ export default function DashboardPage() {
 
       if (repos.length === 0) {
         setNotice(
-          "No repositories found. Check your GitHub App installation permissions."
+          "No repositories found. Check your GitHub App installation permissions.",
         );
       }
     } catch (error) {
-      if (
-        axios.isAxiosError(error) &&
-        error.response?.status === 409
-      ) {
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
         // GitHub has not been connected yet.
         try {
           const connectResponse = await api.post("/github/connect");
@@ -197,10 +189,7 @@ export default function DashboardPage() {
           console.error("GitHub installation error:", connectError);
           setNotice("Could not start GitHub installation.");
         }
-      } else if (
-        axios.isAxiosError(error) &&
-        error.response?.status === 401
-      ) {
+      } else if (axios.isAxiosError(error) && error.response?.status === 401) {
         setNotice("Please sign in again to connect GitHub.");
       } else {
         console.error("Repository fetch error:", error);
@@ -228,9 +217,7 @@ export default function DashboardPage() {
   // Toggle repository selection
   const toggleRepository = (repo: GithubRepository) => {
     setSelectedRepos((previous) => {
-      const alreadySelected = previous.some(
-        (item) => item.id === repo.id
-      );
+      const alreadySelected = previous.some((item) => item.id === repo.id);
 
       if (alreadySelected) {
         return previous.filter((item) => item.id !== repo.id);
@@ -251,15 +238,39 @@ export default function DashboardPage() {
     setNotice(
       `${selectedRepos.length} ${
         selectedRepos.length === 1 ? "repository" : "repositories"
-      } attached to your task.`
+      } attached to your task.`,
     );
   };
 
   // Remove an attached repository
   const removeRepository = (repoId: number) => {
     setSelectedRepos((previous) =>
-      previous.filter((repo) => repo.id !== repoId)
+      previous.filter((repo) => repo.id !== repoId),
     );
+  };
+
+  const handleManageGithubAccess = () => {
+    window.open(
+      "https://github.com/settings/installations",
+      "_blank",
+      "noopener,noreferrer",
+    );
+  };
+
+  const refreshRepositories = async () => {
+    try {
+      setLoadingRepos(true);
+
+      const response = await api.get("/github/repositories");
+
+      setRepositories(response.data.repositories || []);
+      setNotice("Repository access refreshed successfully.");
+    } catch (error) {
+      console.error("Repository refresh error:", error);
+      setNotice("Could not refresh repositories.");
+    } finally {
+      setLoadingRepos(false);
+    }
   };
 
   // Open native file picker
@@ -267,9 +278,7 @@ export default function DashboardPage() {
     fileInputRef.current?.click();
   };
 
-  const handleFileChange = (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
 
     setAttachedFiles((previous) => [...previous, ...files]);
@@ -281,9 +290,8 @@ export default function DashboardPage() {
   const removeFile = (fileName: string, fileIndex: number) => {
     setAttachedFiles((previous) =>
       previous.filter(
-        (file, index) =>
-          !(file.name === fileName && index === fileIndex)
-      )
+        (file, index) => !(file.name === fileName && index === fileIndex),
+      ),
     );
   };
 
@@ -322,7 +330,7 @@ export default function DashboardPage() {
       setActive(0);
 
       setNotice(
-        "Task added to this demo workspace. Connect your task API to execute the agent."
+        "Task added to this demo workspace. Connect your task API to execute the agent.",
       );
 
       setPrompt("");
@@ -339,11 +347,7 @@ export default function DashboardPage() {
   return (
     <div className="dashboard">
       {/* SIDEBAR */}
-      <aside
-        className={`sidebar ${
-          sidebarOpen ? "sidebar-open" : ""
-        }`}
-      >
+      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
         <div className="sidebar-head">
           <Brand />
 
@@ -369,19 +373,14 @@ export default function DashboardPage() {
             Overview
           </button>
 
-          <button
-            className="side-link"
-            onClick={handleAddGithubRepo}
-          >
+          <button className="side-link" onClick={handleAddGithubRepo}>
             <FolderGit2 size={16} />
             Repositories
           </button>
 
           <button
             className="side-link"
-            onClick={() =>
-              setNotice("Activity feed is coming soon.")
-            }
+            onClick={() => setNotice("Activity feed is coming soon.")}
           >
             <Activity size={16} />
             Activity
@@ -392,10 +391,7 @@ export default function DashboardPage() {
           <div className="session-heading">
             <span className="sidebar-label">RECENT SESSIONS</span>
 
-            <button
-              className="icon-button"
-              onClick={startSession}
-            >
+            <button className="icon-button" onClick={startSession}>
               <Plus size={15} />
             </button>
           </div>
@@ -413,7 +409,7 @@ export default function DashboardPage() {
                   previous.map((item, itemIndex) => ({
                     ...item,
                     active: itemIndex === index,
-                  }))
+                  })),
                 );
               }}
             >
@@ -460,9 +456,7 @@ export default function DashboardPage() {
               className="icon-button"
               title="Sign out"
               onClick={() =>
-                signOut().catch((error) =>
-                  setNotice(error.message)
-                )
+                signOut().catch((error) => setNotice(error.message))
               }
             >
               <LogOut size={16} />
@@ -520,14 +514,12 @@ export default function DashboardPage() {
             <div>
               <div className="section-kicker">YOUR WORKSPACE</div>
 
-              <h1>
-                Good to see you, {displayName.split(" ")[0]}.
-              </h1>
+              <h1>Good to see you, {displayName.split(" ")[0]}.</h1>
 
               <p>What should we work on today?</p>
             </div>
 
-            <button
+            {/* <button
               className="button button-outline"
               onClick={handleAddGithubRepo}
               disabled={loadingRepos}
@@ -538,7 +530,29 @@ export default function DashboardPage() {
                 <Github size={16} />
               )}
               {loadingRepos ? "Loading..." : "Connect repository"}
-            </button>
+            </button> */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="button button-outline"
+                onClick={handleManageGithubAccess}
+              >
+                <Github size={16} />
+                Manage GitHub access
+              </button>
+
+              <button
+                className="button button-outline"
+                onClick={handleAddGithubRepo}
+                disabled={loadingRepos}
+              >
+                {loadingRepos ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <FolderGit2 size={16} />
+                )}
+                {loadingRepos ? "Loading..." : "Attach repository"}
+              </button>
+            </div>
           </div>
 
           {/* NOTICE */}
@@ -546,10 +560,7 @@ export default function DashboardPage() {
             <div className="notice dashboard-notice">
               <span>{notice}</span>
 
-              <button
-                className="icon-button"
-                onClick={() => setNotice("")}
-              >
+              <button className="icon-button" onClick={() => setNotice("")}>
                 <X size={15} />
               </button>
             </div>
@@ -564,9 +575,7 @@ export default function DashboardPage() {
 
               <div>
                 <strong>Start a new task</strong>
-                <p>
-                  Describe what you want Devin to build, fix, or explore.
-                </p>
+                <p>Describe what you want Devin to build, fix, or explore.</p>
               </div>
             </div>
 
@@ -574,10 +583,7 @@ export default function DashboardPage() {
               value={prompt}
               onChange={(event) => setPrompt(event.target.value)}
               onKeyDown={(event) => {
-                if (
-                  event.key === "Enter" &&
-                  (event.metaKey || event.ctrlKey)
-                ) {
+                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                   event.preventDefault();
                   submit();
                 }
@@ -596,9 +602,7 @@ export default function DashboardPage() {
                   >
                     <Github size={15} />
 
-                    <span className="text-sm">
-                      {repo.fullName}
-                    </span>
+                    <span className="text-sm">{repo.fullName}</span>
 
                     <button
                       type="button"
@@ -657,10 +661,7 @@ export default function DashboardPage() {
                   disabled={loadingRepos}
                 >
                   {loadingRepos ? (
-                    <Loader2
-                      size={15}
-                      className="animate-spin"
-                    />
+                    <Loader2 size={15} className="animate-spin" />
                   ) : (
                     <Github size={15} />
                   )}
@@ -717,26 +718,34 @@ export default function DashboardPage() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowRepoPicker(false)}
-                  >
-                    <X size={19} />
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {/* Manage GitHub App access */}
+                    <button
+                      type="button"
+                      onClick={handleManageGithubAccess}
+                      className="text-sm text-blue-400 hover:text-blue-300"
+                    >
+                      Manage access on GitHub
+                    </button>
+
+                    {/* Close modal */}
+                    <button
+                      type="button"
+                      onClick={() => setShowRepoPicker(false)}
+                      className="text-gray-400 hover:text-white"
+                    >
+                      <X size={19} />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Search */}
                 <div className="mb-4 flex items-center gap-2 rounded-lg border border-gray-700 px-3">
-                  <Search
-                    size={16}
-                    className="text-gray-400"
-                  />
+                  <Search size={16} className="text-gray-400" />
 
                   <input
                     value={repoSearch}
-                    onChange={(event) =>
-                      setRepoSearch(event.target.value)
-                    }
+                    onChange={(event) => setRepoSearch(event.target.value)}
                     placeholder="Search repositories..."
                     className="w-full bg-transparent py-3 text-sm outline-none placeholder:text-gray-500"
                   />
@@ -785,10 +794,7 @@ export default function DashboardPage() {
                             {selected && <Check size={13} />}
                           </span>
 
-                          <Github
-                            size={17}
-                            className="shrink-0"
-                          />
+                          <Github size={17} className="shrink-0" />
 
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">
@@ -823,10 +829,7 @@ export default function DashboardPage() {
                           </div>
 
                           {selected && (
-                            <Check
-                              size={17}
-                              className="text-blue-400"
-                            />
+                            <Check size={17} className="text-blue-400" />
                           )}
                         </button>
                       );
@@ -893,7 +896,7 @@ export default function DashboardPage() {
                       previous.map((item, itemIndex) => ({
                         ...item,
                         active: itemIndex === index,
-                      }))
+                      })),
                     );
                   }}
                 >
@@ -959,11 +962,7 @@ export default function DashboardPage() {
                 }`}
               >
                 <span>
-                  {selectedRepos.length > 0 ? (
-                    <Check size={13} />
-                  ) : (
-                    "2"
-                  )}
+                  {selectedRepos.length > 0 ? <Check size={13} /> : "2"}
                 </span>
 
                 <div>
@@ -981,9 +980,7 @@ export default function DashboardPage() {
 
                 <div>
                   <strong>Start your first task</strong>
-                  <small>
-                    Describe a task in the composer.
-                  </small>
+                  <small>Describe a task in the composer.</small>
                 </div>
               </div>
             </section>
