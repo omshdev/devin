@@ -1,26 +1,12 @@
 import { Router, type Request, type Response } from "express";
 import { randomBytes } from "node:crypto";
-import { App } from "octokit";
 import dotenv from "dotenv";
 import { prisma } from "@repo/db";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
+import { githubApp } from "../github/github-app"
 dotenv.config();
 
-const privateKeyPath = resolve(
-  process.cwd(),
-  process.env.GITHUB_PRIVATE_KEY_PATH!,
-);
-
-const privateKey = readFileSync(privateKeyPath, "utf8");
 
 const router = Router();
-
-const githubApp = new App({
-  appId: process.env.GITHUB_APP_ID!,
-  privateKey: privateKey,
-});
 
 const FRONTEND_URL = process.env.FRONTEND_URL! || "http://localhost:5173";
 
@@ -160,32 +146,37 @@ router.get("/repositories", async (req: Request, res: Response) => {
       });
     }
 
-    const results = await Promise.all(
+    const repositoryGroups = await Promise.all(
       installations.map(async (installation) => {
         const octokit = await githubApp.getInstallationOctokit(
           Number(installation.installationId),
         );
 
-        return octokit.paginate("GET /installation/repositories", {
+        const repos = await octokit.paginate("GET /installation/repositories", {
           per_page: 100,
         });
+
+        return repos.map((repo)=>({
+          id : String(repo.id),
+          repositoryId : String(repo.id),
+          installationId : installation.installationId.toString(),
+
+          name : repo.name,
+          fullName : repo.full_name,
+          owner : repo.owner.login,
+
+          private : repo.private,
+          url : repo.html_url,
+          description : repo.description,
+          defaultBranch : repo.default_branch,
+        }))
+        
       }),
     );
 
-    const repositories = results.flat().map((repo: any) => ({
-      id: repo.id,
-      name: repo.name,
-      fullName: repo.full_name,
-      private: repo.private,
-      url: repo.html_url,
-      description: repo.description,
-      defaultBranch: repo.default_branch,
-    }));
+    const repositories = repositoryGroups.flat();
 
-    return res.json({
-      connected: true,
-      repositories,
-    });
+    return res.json({ connected : true, repositories })
   } catch (error) {
     console.error("GitHub repositories error:", error);
     return res.status(500).json({
