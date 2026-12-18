@@ -21,6 +21,7 @@ model user {
 
   installations GithubInstallation[]
   githubStates  GithubOAuthState[]
+  tasks Task[]
 }
 
 model GithubInstallation {
@@ -38,8 +39,8 @@ model GithubInstallation {
 }
 
 model GithubOAuthState {
-  id String @id @default(cuid())
   state String @unique
+  id String @id @default(cuid())
   userId Int
   expiresAt DateTime
   createdAt DateTime @default(now())
@@ -47,4 +48,46 @@ model GithubOAuthState {
    user user @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+}
+
+// Task Model
+
+enum TaskStatus{
+  PENDING
+  INITIALIZING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model Task{
+  id String @id @default(cuid())
+
+  userId Int
+
+  // original user request
+  prompt String
+
+  // selected github repo
+  repositoryId BigInt
+  installation_id BigInt
+  repositoryFullName String
+  branch String
+
+  // E2b workspace
+  sandboxId String?
+  workspacePath String?
+
+  status TaskStatus @default(PENDING)
+  errorMessage String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user user @relation(fields: [userId],references: [id],onDelete: Cascade)
+
+  @@index([userId,createdAt])
+  @@index([sandboxId])
+
 }

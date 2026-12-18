@@ -4,6 +4,7 @@ import userRoutes from "./routes/user";
 import aiRoutes from "./routes/core"
 import sandboxRoutes from "./routes/s"
 import githubCallbackRoute from "./routes/github";
+import taskRoutes from "./tasks/task-routes";
 import dotenv from "dotenv";
 
 const app = express();
@@ -20,6 +21,7 @@ app.use(express.json());
 
 app.use("/user",userRoutes);
 app.use("/ai",aiRoutes);
+app.use("/chat",taskRoutes);
 app.use("/github",githubCallbackRoute);
 app.use("/s",sandboxRoutes);
 app.get("/",(req:Request,res:Response)=>{

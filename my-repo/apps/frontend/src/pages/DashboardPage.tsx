@@ -38,6 +38,8 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 type GithubRepository = {
   id: number;
+  repoId : BigInt;
+  installationId : BigInt;
   name: string;
   fullName: string;
   private: boolean;
@@ -318,6 +320,22 @@ export default function DashboardPage() {
       // }
       //
       // Use FormData if you upload actual files.
+      console.log(prompt);
+      console.log(selectedRepos);
+      const final : any = selectedRepos.map(repo=>{
+        return repo
+      });
+      console.log("final :",final )
+      console.log(`${api}/chat/tasks`)
+      const response = await axios.post(`${API_URL}/chat/tasks`,{
+        prompt : prompt,
+        installationId : final[0].installationId,
+        branch : final[0].defaultBranch,
+        repositoryId : final[0].repositoryId
+      });
+
+      console.log("Response : ",response);
+      
 
       setSessions((previous) => [
         { title, time: "Just now", active: true },
