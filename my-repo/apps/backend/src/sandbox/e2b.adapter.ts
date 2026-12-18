@@ -35,7 +35,7 @@ export class E2BSandboxAdapter implements SandboxAdapter {
 
     };
 
-    async execute(sandboxId: string, command: string, timeoutMs?: 120_000): Promise<CommandResult> {
+    async execute(sandboxId: string, command: string, timeoutMs: 120_000): Promise<CommandResult> {
         const sandbox = await this.getSandbox(sandboxId);
 
         const result = await sandbox.commands.run(command,{timeoutMs});
