@@ -91,3 +91,25 @@ model Task{
   @@index([sandboxId])
 
 }
+
+enum OutboxStatus{
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+model OutboxEvent{
+  id String @id @default(cuid())
+  aggregateId String
+  eventType String
+  payload Json
+  status OutboxStatus @default(PENDING)
+
+  attempts Int @default(0)
+  publishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status,createdAt])
+  @@index([aggregateId])
+}
