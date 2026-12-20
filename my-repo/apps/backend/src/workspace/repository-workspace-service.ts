@@ -22,7 +22,7 @@ export async function createRepositoryWorkspace({
   repositoryId,
   installationId,
   branch,
-}: createWorkspaceInput) {
+}: createWorkspaceInput | any) {
   // 1. Verify repository access and retrieve trusted metadata.
   const repository = await validateRepositoryAccess({
     userId,
