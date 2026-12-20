@@ -1,8 +1,12 @@
 import { prisma } from "@repo/db";
 import { taskQueue } from "./task-queue"
 
-export async function publishOutboxEvents(){
-    const events = await prisma.outboxEvent.findMany({
+const sleep = (ms: number) =>
+new Promise(resolve => setTimeout(resolve, ms));
+(async function publishOutboxEvents(){
+    while(true){
+
+        const events = await prisma.outboxEvent.findMany({
         where : {
             status : "PENDING"
         },
@@ -19,7 +23,7 @@ export async function publishOutboxEvents(){
             const payload = event.payload as {taskId : string};
             console.log("event : ",event );
             console.log("payload : ",payload);
-            await taskQueue.add('task-queue',payload,{
+            await taskQueue.add('process-tasks',payload,{
                 jobId : `initialize-${payload.taskId}`,
                 attempts : 3, 
                 backoff : {
@@ -36,6 +40,9 @@ export async function publishOutboxEvents(){
             }
 
         });
+
+        
+        await sleep(2000);
         }catch(error){
             console.error("Outbox publishing failed:", event.id, error);
             await prisma.outboxEvent.update({
@@ -47,5 +54,5 @@ export async function publishOutboxEvents(){
         }
         
     }
-
-}
+    }
+})()

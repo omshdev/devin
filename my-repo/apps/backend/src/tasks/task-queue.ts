@@ -1,8 +1,5 @@
 import { Queue } from "bullmq";
+import IORedis from "ioredis";
 
-export const taskQueue = new Queue('task-queue',{
-    connection : {
-        host : process.env.REDIS_HOST || `127.0.0.1`,
-        port : Number(process.env.REDIS_PORT || 6379),
-    },
-})
+const connection = new IORedis({maxRetriesPerRequest : null})
+export const taskQueue = new Queue('task-queue',{connection});
