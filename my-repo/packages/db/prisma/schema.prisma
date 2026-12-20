@@ -27,7 +27,7 @@ model user {
 model GithubInstallation {
   id String @id @default(cuid())
   userId Int
-  installationId BigInt
+  installationId String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -70,8 +70,8 @@ model Task{
   prompt String
 
   // selected github repo
-  repositoryId BigInt
-  installation_id BigInt
+  repositoryId String
+  installation_id String
   repositoryFullName String
   branch String
 

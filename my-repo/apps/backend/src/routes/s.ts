@@ -17,6 +17,7 @@ router.post("/sandbox/test",async(_req,res)=>{
   echo "Hello from E2B" > /home/user/workspace/test.txt &&
   cat /home/user/workspace/test.txt
   `,
+  120000
         )
 
         // Read

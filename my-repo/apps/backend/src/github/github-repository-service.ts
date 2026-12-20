@@ -1,11 +1,10 @@
 import { prisma } from "@repo/db";
 import { githubApp } from "./github-app";
-import { error } from "node:console";
 
 interface ValidateRepositoryInput{
     userId : number;
-    repositoryId : bigint;
-    installationId : bigint;
+    repositoryId : string;
+    installationId : string;
     branch : string;
 }
 
@@ -15,7 +14,7 @@ export async function validateRepositoryAccess({
     installationId,
     branch,
 }:ValidateRepositoryInput){
-    if(repositoryId <= 0n || installationId <= 0n || !branch.trim())
+    if(!repositoryId  || !installationId || !branch.trim())
         throw new Error("Invalid Repository Selection!");
 
     // 1. verify installation ownership in db
@@ -37,7 +36,7 @@ export async function validateRepositoryAccess({
         }
     )
 
-    if(BigInt(repo.id) !== repositoryId){
+    if(repo.id.toString() !== repositoryId.toString()){
         throw new Error("Repository Validation Failed!.")
     }
 
@@ -51,9 +50,8 @@ export async function validateRepositoryAccess({
             branch
         }
     );
-
     return {
-        repositoryId: BigInt(repo.id),
+        repositoryId: repo.id,
         installationId,
         fullName: repo.full_name,
         owner: repo.owner.login,

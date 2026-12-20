@@ -16,16 +16,16 @@ const appAuth = createAppAuth({
     privateKey : privateKey
 });
 
-export async function generateInstallationToken(installation_id : bigint,repositoryId : bigint){
+export async function generateInstallationToken(installation_id : string,repositoryId : string){
     
-    if (installation_id <= 0n || repositoryId <= 0n) {
+    if (!installation_id || !repositoryId ) {
     throw new Error("Invalid installation or repository ID");
   }
     
     
     const authentication = await appAuth({
         type : "installation",
-        installationId : Number(installation_id),
+        installationId : installation_id,
 
         // restrict the token to selected repo
         repositoryIds : [Number(repositoryId)],
