@@ -5,8 +5,9 @@
   "private": true,
   "scripts": {
     "dev": "bun run --watch src/index.ts",
-    "watch-service": "bun run --watch src/tasks/task-worker.ts",
-    "worker": "bun run --watch  src/workspace/workspace-worker.ts",
+    "dev:redis" : "docker start redis-dev 2>/dev/null || docker run -d --name redis-dev -p 6379:6379 redis",
+    "dev:task-worker": "bun run --watch src/tasks/task-worker.ts",
+    "dev:workspace-worker": "bun run --watch  src/workspace/workspace-worker.ts",
     "build": "bun build ./src/index.ts --outdir ./dist --target bun"
   },
   "devDependencies": {

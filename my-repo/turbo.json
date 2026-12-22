@@ -7,6 +7,24 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
+     "dev:redis": {
+      "cache": false
+    },
+    "dev": {
+      "dependsOn": ["backend#dev:redis"],
+      "cache": false,
+      "persistent": true
+    },
+    "dev:task-worker": {
+      "dependsOn": ["backend#dev:redis"],
+      "cache": false,
+      "persistent": true
+    },
+    "dev:workspace-worker": {
+      "dependsOn": ["backend#dev:redis"],
+      "cache": false,
+      "persistent": true
+    },
     "lint": {
       "dependsOn": ["^lint"]
     },
