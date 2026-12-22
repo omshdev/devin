@@ -5,8 +5,8 @@
   "private": true,
   "scripts": {
     "dev": "bun run --watch src/index.ts",
-    "watch-service" : "bun run --watch src/tasks/task-worker.ts", 
-    "worker" : "bun run --watch  src/workspace/workspace-worker.ts",
+    "watch-service": "bun run --watch src/tasks/task-worker.ts",
+    "worker": "bun run --watch  src/workspace/workspace-worker.ts",
     "build": "bun build ./src/index.ts --outdir ./dist --target bun"
   },
   "devDependencies": {
@@ -32,6 +32,7 @@
     "dotenv": "^18.0.10",
     "e2b": "^2.68.0",
     "express": "^5.3.0",
+    "groq-sdk": "^1.6.0",
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.3",
     "octokit": "^5.0.7",
