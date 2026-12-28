@@ -1,7 +1,7 @@
 import { resolve,relative,isAbsolute,sep } from "path";
 import type { SandboxAdapter } from "../../sandbox/sandbox.types";
-
-interface ToolExecutionContext {
+import {limitOutput} from "../utils/output-limiter"
+export interface ToolExecutionContext {
   sandboxId: string;
   workspacePath: string;
 }
@@ -24,10 +24,11 @@ export class ToolExecutor {
     context: ToolExecutionContext
   ): Promise<ToolResult> {
     let args: unknown;
-  
+    let result:ToolResult | any;
     // 1. Parse model-generated JSON.
     try {
       args = JSON.parse(rawArguments);
+     
       console.log("TOOL NAME:", toolName);
   console.log("PARSED ARGS:", args);
   console.log("ARGUMENT KEYS:", Object.keys(args as object));
@@ -41,19 +42,24 @@ export class ToolExecutor {
     // 2. Dispatch only registered tools.
     switch (toolName) {
       case "list_files":
-        return this.listFiles(args, context);
+        result = this.listFiles(args, context);
+        break;
       
       case "read_file":
-        return this.readFile(args,context);
+        result = this.readFile(args,context);
+        break;
       
       case "write_file":
-        return this.writeFile(args,context);
+        result = this.writeFile(args,context);
+        break;
       
       case "run_command":
-        return this.runCommand(args,context);
+        result = this.runCommand(args,context);
+        break;
       
       case "search_code":
-        return this.searchCode(args,context);
+        result = this.searchCode(args,context);
+        break;
   
       default:
         return {
@@ -61,8 +67,22 @@ export class ToolExecutor {
           error: `Unknown tool: ${toolName}`,
         };
     }
+
+      if (typeof result.output === "string") {
+    const limited = limitOutput(result.output);
+
+    result.output = limited.output;
+
+    result.metadata = {
+      ...result.metadata,
+      truncated: limited.truncated,
+      originalBytes: limited.originalBytes,
+    };
+  }
+  return result;
   }
 
+  
   // shared helpers.
 
   private isObject(value:unknown):value is ToolArgs{
@@ -291,11 +311,12 @@ if (check.exitCode !== 0) {
 
     try{
         const content = await this.sandbox.readFile(context.sandboxId,targetPath);
-        const MAX_CHARS = 30;
+        // const MAX_CHARS = 30;
 
         return {
             success : true,
-            output : content.length > MAX_CHARS ? content.slice(0,MAX_CHARS) + "\n\n[File truncated: maximum output size reached]" : content,
+            // output : content.length > MAX_CHARS ? content.slice(0,MAX_CHARS) + "\n\n[File truncated: maximum output size reached]" : content,
+            output : content
         };
 
     }catch(error){

@@ -10,7 +10,7 @@ async function main() {
 
   // Replace these with an active sandbox and its workspace.
   const context = {
-    sandboxId: "imm82x93lk13xz82cj2cp",
+    sandboxId: "iqnx7mhgiv425mqx3tuwr",
     workspacePath: "/home/user/workspace/devin/",
   };
 
