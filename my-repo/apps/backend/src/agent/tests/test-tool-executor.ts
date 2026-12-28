@@ -1,8 +1,8 @@
 import dotenv from "dotenv"
 dotenv.config();
 
-import {E2BSandboxAdapter } from "../sandbox/e2b.adapter"
-import { ToolExecutor } from "./tool-executor";
+import {E2BSandboxAdapter } from "../../sandbox/e2b.adapter"
+import { ToolExecutor } from "../tools/tool-executor";
 
 async function main() {
   const sandbox = new E2BSandboxAdapter();

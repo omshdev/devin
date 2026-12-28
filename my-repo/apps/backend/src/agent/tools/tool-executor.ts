@@ -1,5 +1,5 @@
 import { resolve,relative,isAbsolute,sep } from "path";
-import type { SandboxAdapter } from "../sandbox/sandbox.types";
+import type { SandboxAdapter } from "../../sandbox/sandbox.types";
 
 interface ToolExecutionContext {
   sandboxId: string;

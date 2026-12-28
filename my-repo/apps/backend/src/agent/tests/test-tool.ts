@@ -1,7 +1,7 @@
 import "dotenv/config";
 
-import {GroqProvider} from "./providers/groq-provider"
-import { AgentTool } from "./tools/tool-definations";
+import {GroqProvider} from "../providers/groq-provider"
+import { AgentTool } from "../tools/tool-definations";
 
 
 const provider = new GroqProvider(

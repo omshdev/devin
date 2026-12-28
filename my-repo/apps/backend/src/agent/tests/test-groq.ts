@@ -1,4 +1,4 @@
-import {GroqProvider} from "./providers/groq-provider"
+import {GroqProvider} from "../providers/groq-provider"
 
 const provider = new GroqProvider(process.env.DEVIN_AI_KEY!)
 
