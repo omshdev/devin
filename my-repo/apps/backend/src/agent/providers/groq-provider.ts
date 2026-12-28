@@ -19,7 +19,7 @@ export class GroqProvider implements LLMProvider{
     async generate(request: LLMRequest): Promise<LLMResponse> {
         const response = await this.client.chat.completions.create({
             model : process.env.LLM_MODEL ?? "openai/gpt-oss-120b",
-
+// "openai/gpt-oss-120b" "qwen/qwen3.8-27b"
             messages : request.messages,
             ...(request.tools?.length?{
                 tools : request.tools,
@@ -27,7 +27,7 @@ export class GroqProvider implements LLMProvider{
             }:{}),
 
             temperature : request.temperature ?? 0.2,
-            max_completion_tokens : request.maxTokens ?? 4096,
+            max_completion_tokens : request.maxTokens ?? 2048,
         });
 
         const message = response.choices[0]?.message;
@@ -42,7 +42,7 @@ export class GroqProvider implements LLMProvider{
                 type : "function",
                 function : {
                     name :  call.function.name,
-                    arguements : call.function.arguments
+                    arguments : call.function.arguments
                 }
             })),
             finishReason : response.choices[0]?.finish_reason ?? null,
