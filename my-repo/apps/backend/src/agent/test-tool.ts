@@ -1,7 +1,7 @@
 import "dotenv/config";
 
 import {GroqProvider} from "./providers/groq-provider"
-import { agentTools } from "./tools/tool-definations";
+import { AgentTool } from "./tools/tool-definations";
 
 
 const provider = new GroqProvider(
@@ -28,7 +28,7 @@ Do not pretend you have inspected files when you haven't.
           "Explore the repository structure. Start by listing the root directory.",
       },
     ],
-    tools: agentTools,
+    tools: AgentTool,
   });
 
   console.dir(response, { depth: null });

@@ -10,17 +10,18 @@ async function main() {
 
   // Replace these with an active sandbox and its workspace.
   const context = {
-    sandboxId: "ieyhxoj76z5ynquuadctt",
-    workspacePath: "/home/user/workspace/personal-stuff",
+    sandboxId: "imm82x93lk13xz82cj2cp",
+    workspacePath: "/home/user/workspace/devin/",
   };
 
+  // List files
   const result = await executor.execute(
     "list_files",
-    JSON.stringify({ path: "" }),
+    JSON.stringify({ path: "." }),
     context
   );
-
-  console.dir(result, { depth: null });
+  
+  console.log("result :  ",result);
 }
 
 main().catch(console.error);
