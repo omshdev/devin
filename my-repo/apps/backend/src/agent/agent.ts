@@ -4,6 +4,7 @@ import {estimateTokens } from "./utils/token-estimator"
 import type { ToolExecutionContext } from "./tools/tool-executor";
 import type {LLMProvider,LLMRequest,LLMResponse,AgentMessage} from "./agent-types"
 import { AgentRunStateManager } from "./state/agent-run-state"
+import { ContextManager } from "./context/context-manager";
 
 const SYSTEM_PROMPT = `
 You are a software engineering agent.
@@ -31,11 +32,18 @@ export class Agent {
         });
         // const messages : AgentMessage[] | any = [{role : "system",content : SYSTEM_PROMPT},{role : "user",content : prompt}]
         // const MAX_ITERATIONS = 15;
+        const contextManager = new ContextManager({
+            runState : runState,
+            tools : AgentTool,
+            maxContextTokens : 8000,
+            compactionThreshold : 0.8
+        });
 
         while(runState.startIteration()){
             const messages = runState.getMessages();
 
-            const estimatedTokens = estimateTokens({messages,tools : AgentTool});
+            const estimatedTokens = contextManager.estimateContextTokens();
+            // const estimatedTokens = estimateTokens({messages,tools : AgentTool});
             console.log("Estimated request tokens:", estimatedTokens);
 
             runState.updateTokenUsage(estimatedTokens);
