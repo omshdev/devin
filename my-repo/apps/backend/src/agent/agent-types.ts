@@ -14,7 +14,7 @@ export interface AgentMessage{
     // Only assistant messages containing tool calls need this.
     tool_calls?: AgentToolCall[];
      // Required when role is "tool".
-  tool_call_id?: string;
+    tool_call_id?: string;
 }
 
 export interface AgentToolCall{
