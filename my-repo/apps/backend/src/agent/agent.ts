@@ -3,6 +3,7 @@ import { ToolExecutor } from "./tools/tool-executor";
 import {estimateTokens } from "./utils/token-estimator"
 import type { ToolExecutionContext } from "./tools/tool-executor";
 import type {LLMProvider,LLMRequest,LLMResponse,AgentMessage} from "./agent-types"
+import { AgentRunStateManager } from "./state/agent-run-state"
 
 const SYSTEM_PROMPT = `
 You are a software engineering agent.
@@ -23,75 +24,123 @@ export class Agent {
     constructor(private llmProvider : LLMProvider,private toolExecutor : ToolExecutor){}
 
     async run(prompt : string,context : ToolExecutionContext){
-        const messages : AgentMessage[] | any = [{role : "system",content : SYSTEM_PROMPT},{role : "user",content : prompt}]
-        const MAX_ITERATIONS = 15;
-
-        for(let iteration = 0 ; iteration<MAX_ITERATIONS;iteration++){
-            // ask the llm what to do next
-        const estimatedTokens = estimateTokens({
-            messages,
-        tools: AgentTool,
+        const runState = new AgentRunStateManager({
+            maxIterations : 15,
+            maxTokens : 6500,
+            initialMessages : [{role : "system",content : SYSTEM_PROMPT},{role : "user",content : prompt}],
         });
+        // const messages : AgentMessage[] | any = [{role : "system",content : SYSTEM_PROMPT},{role : "user",content : prompt}]
+        // const MAX_ITERATIONS = 15;
 
-console.log("Estimated request tokens:", estimatedTokens);
-            const response = await this.llmProvider.generate({
-                messages , tools : AgentTool,
-            });
-// console.log(
-//   "MESSAGE HISTORY:",
-//   JSON.stringify(messages, null, 2)
-// );
-//             console.log("ITERATION:", iteration);
-// console.log("FINISH REASON:", response.finishReason);
-// console.log("ASSISTANT CONTENT:", response.content);
-// console.log("TOOL CALLS:", JSON.stringify(response.toolCalls, null, 2));
+        while(runState.startIteration()){
+            const messages = runState.getMessages();
 
-            // 2. handle tools calls..
-            if(response.toolCalls.length > 0){
-                const assistantMessage : AgentMessage = {
-                    role : "assistant",
-                    content : response.content,
-                    tool_calls : response.toolCalls,
-                }
+            const estimatedTokens = estimateTokens({messages,tools : AgentTool});
+            console.log("Estimated request tokens:", estimatedTokens);
 
-                messages.push(assistantMessage);
-            
-
-            // 3. execute each tool call sequentially...
-            for(const toolCall of response.toolCalls){
-                const result = await this.toolExecutor.execute(
-                    toolCall.function.name,
-                    toolCall.function.arguments,
-                    context
-                )
-
-                // send this result back to convo..
-                messages.push({
-                    role : "tool",
-                    tool_call_id : toolCall.id,
-                    content : JSON.stringify(result)
-                });
-
-                
-            };
-            continue;
-
+            runState.updateTokenUsage(estimatedTokens);
+            if(runState.isTokenBudgetExceeded()){
+                break;
             }
 
-            if(response.finishReason === "stop"){
-                return {
-                    success : true,
-                    output: response.content,
-                    iterations: iteration + 1,
+            const response = await this.llmProvider.generate({messages,tools:AgentTool});
+            if(response.toolCalls.length > 0){
+                runState.addMessage({
+                    role :"assistant",
+                    content : response.content,
+                    tool_calls : response.toolCalls
+                });
+
+                for(const toolCall of response.toolCalls){
+                    const result = await this.toolExecutor.execute(
+                        toolCall.function.name,
+                        toolCall.function.arguments,
+                        context
+                    );
+
+                    runState.addMessage({
+                        role : "tool",
+                        tool_call_id : toolCall.id,
+                        content : JSON.stringify(result)
+                    });
                 }
-            };
-        
-            return {
-            success: false,
-            error: `Unexpected LLM finish reason: ${response.finishReason}`,
-            };
+                continue;
+            }
+            if(response.finishReason === "stop"){
+                runState.complete()
+                return {success : true,output : response.content,state : runState.getSnapShot()};
+            }
+            runState.fail();
+            return { success : false,error : `Unexpected finish reason: ${response.finishReason}`}
         }
 
+//         for(let iteration = 0 ; iteration<MAX_ITERATIONS;iteration++){
+//             // ask the llm what to do next
+//         const estimatedTokens = estimateTokens({
+//             messages,
+//         tools: AgentTool,
+//         });
+
+// console.log("Estimated request tokens:", estimatedTokens);
+//             const response = await this.llmProvider.generate({
+//                 messages , tools : AgentTool,
+//             });
+// // console.log(
+// //   "MESSAGE HISTORY:",
+// //   JSON.stringify(messages, null, 2)
+// // );
+// //             console.log("ITERATION:", iteration);
+// // console.log("FINISH REASON:", response.finishReason);
+// // console.log("ASSISTANT CONTENT:", response.content);
+// // console.log("TOOL CALLS:", JSON.stringify(response.toolCalls, null, 2));
+
+//             // 2. handle tools calls..
+//             if(response.toolCalls.length > 0){
+//                 const assistantMessage : AgentMessage = {
+//                     role : "assistant",
+//                     content : response.content,
+//                     tool_calls : response.toolCalls,
+//                 }
+
+//                 messages.push(assistantMessage);
+            
+
+//             // 3. execute each tool call sequentially...
+//             for(const toolCall of response.toolCalls){
+//                 const result = await this.toolExecutor.execute(
+//                     toolCall.function.name,
+//                     toolCall.function.arguments,
+//                     context
+//                 )
+
+//                 // send this result back to convo..
+//                 messages.push({
+//                     role : "tool",
+//                     tool_call_id : toolCall.id,
+//                     content : JSON.stringify(result)
+//                 });
+
+                
+//             };
+//             continue;
+
+//             }
+
+//             if(response.finishReason === "stop"){
+//                 return {
+//                     success : true,
+//                     output: response.content,
+//                     iterations: iteration + 1,
+//                 }
+//             };
+        
+//             return {
+//             success: false,
+//             error: `Unexpected LLM finish reason: ${response.finishReason}`,
+//             };
+//         }
+        const messages =  runState.getMessages()
+        console.log("BEFORE : ",messages);
         const finalResponse = await this.llmProvider.generate({
   messages: [
     ...messages,
@@ -110,19 +159,19 @@ console.log("Estimated request tokens:", estimatedTokens);
 });
 
 const output = finalResponse.content?.trim() ?? "";
-
+console.log("output ::",output)
 if (!output || output.includes("<tool_call>")) {
   return {
     success: false,
     error: "Agent could not produce a valid final answer.",
-    iterations: MAX_ITERATIONS + 1,
+    iterations: runState.getSnapShot().iteration + 1,
   };
 }
 
 return {
   success: true,
   output,
-  iterations: MAX_ITERATIONS + 1,
+  iterations: runState.getSnapShot().iteration + 1,
 };
 
     //      return {
